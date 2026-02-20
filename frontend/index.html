@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Personal Health Coach</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      background: linear-gradient(120deg, #e0eafc 0%, #cfdef3 100%);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 540px;
+      margin: 48px auto;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 4px 24px #0002;
+      padding: 40px 32px 32px 32px;
+      position: relative;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      margin-right: 10px;
+    }
+    h1 {
+      text-align: center;
+      color: #1a4d7a;
+      font-size: 2.1em;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .subtitle {
+      text-align: center;
+      color: #4b6e91;
+      font-size: 1.1em;
+      margin-bottom: 28px;
+    }
+    label {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 8px;
+      color: #1a4d7a;
+    }
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1.5px solid #b3c6e0;
+      margin-bottom: 18px;
+      font-size: 1.08em;
+      background: #f7fafd;
+      transition: border 0.2s;
+    }
+    textarea:focus {
+      border: 1.5px solid #1a4d7a;
+      outline: none;
+    }
+    button {
+      background: linear-gradient(90deg, #1a4d7a 0%, #2a5d84 100%);
+      color: #fff;
+      border: none;
+      padding: 13px 0;
+      border-radius: 6px;
+      font-size: 1.08em;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      margin-bottom: 8px;
+      transition: background 0.2s;
+    }
+    button:disabled {
+      background: #b3c6e0;
+      color: #fff;
+      cursor: not-allowed;
+    }
+    .output-container {
+      margin-top: 30px;
+      background: #f3f8fd;
+      border-radius: 8px;
+      padding: 20px 18px;
+      min-height: 48px;
+      box-shadow: 0 2px 8px #0001;
+      font-size: 1.08em;
+      color: #1a4d7a;
+    }
+    .loading {
+      color: #1a4d7a;
+      font-style: italic;
+    }
+    .error {
+      color: #b00020;
+      font-weight: 600;
+    }
+    @media (max-width: 600px) {
+      .container {
+        padding: 18px 4vw 18px 4vw;
+        margin: 18px 0;
+      }
+      h1 {
+        font-size: 1.3em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">
+      <svg class="logo-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="24" r="24" fill="#2a5d84"/><path d="M24 12c-4.418 0-8 3.582-8 8 0 2.21 1.79 4 4 4h8c2.21 0 4-1.79 4-4 0-4.418-3.582-8-8-8zm0 18c-5.523 0-10 4.477-10 10h20c0-5.523-4.477-10-10-10z" fill="#fff"/></svg>
+      <h1>Personal Health Coach</h1>
+    </div>
+    <div class="subtitle">AI-powered health recommendations and tracking</div>
+    <form id="agent-form">
+      <label for="prompt">Describe your health goal, question, or concern:</label>
+      <textarea id="prompt" name="prompt" placeholder="e.g. I want to improve my sleep, what should I do?"></textarea>
+      <button type="submit" id="submit-btn">Get Personalized Recommendation</button>
+    </form>
+    <div class="output-container" id="agent-output"></div>
+  </div>
+  <script>
+    document.getElementById('agent-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const prompt = document.getElementById('prompt').value.trim();
+      const output = document.getElementById('agent-output');
+      const btn = document.getElementById('submit-btn');
+      output.innerHTML = '';
+      if (!prompt) {
+        output.innerHTML = '<span class="error">Please enter your question or health info.</span>';
+        return;
+      }
+      btn.disabled = true;
+      output.innerHTML = '<span class="loading">Analyzing your input...</span>';
+      try {
+        const user_id = "user_123";
+        const res = await fetch('/api/v1/agent/recommend', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({user_id, prompt})
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Server error');
+        }
+        const data = await res.json();
+        if (data.recommendations) {
+          if (Array.isArray(data.recommendations)) {
+            output.innerHTML = `<h4>Personalized Recommendations</h4><ul>${data.recommendations.map(r => `<li>${r}</li>`).join('')}</ul>`;
+          } else {
+            output.innerHTML = `<h4>Personalized Recommendation</h4><p>${data.recommendations}</p>`;
+          }
+        } else {
+          output.innerHTML = '<span class="error">No recommendation received.</span>';
+        }
+      } catch (err) {
+        output.innerHTML = `<span class="error">${err.message}</span>`;
+      }
+      btn.disabled = false;
+    });
+  </script>
+</body>
+</html>
